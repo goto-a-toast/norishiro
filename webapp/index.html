@@ -80,6 +80,10 @@ header .place { font-size: 15px; color: var(--color-sub); margin: 6px 0 0; }
 .card.karte { border-left-color: var(--purple); }
 .card.karte .title { color: var(--purple); }
 
+/* 案D(ブラウザで計算する方式)のページ。2026-12-03 開発者判断で玄関に残す(10/12 の決定 E-1 を変更) */
+.card.nearby { border-left-color: #555555; }
+.card.nearby .title { color: #333333; }
+
 /* ---- データの出典とお問い合わせ(応募条件: ライセンスの順守・問い合わせ先の明記) ---- */
 .credits { margin: 30px 0 0; font-size: 13.5px; color: var(--color-sub); }
 .credits h2 {
@@ -173,7 +177,14 @@ footer a { color: var(--blue); }
       </span>
       <span class="go" aria-hidden="true">›</span>
     </a>
-<!-- 試作ページ nearby/ は玄関に出さない(2026-10-12 決定 E-1。URL では開ける技術デモとして残す) -->
+    <a class="card nearby" href="nearby/">
+      <span class="emoji" aria-hidden="true">🧭</span>
+      <span class="body">
+        <span class="title">いまいる場所から さがす</span>
+        <span class="desc">ためしに作った機能。あなたのいる場所を<br>出発点にして、端末の中で経路を計算します</span>
+      </span>
+      <span class="go" aria-hidden="true">›</span>
+    </a>
   </nav>
 
   <!-- 作品概要 -->
