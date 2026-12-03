@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>いまいる場所から さがす（ためしの機能）</title>
+<title>いまいる場所から さがす</title>
 <!-- ?v= は更新日。app.js/style.css を変えたら数字を上げる(ブラウザに残った古いファイルを使わせないため。docs/runbook_regenerate.md) -->
 <link rel="stylesheet" href="style.css?v=20261007b">
 </head>
@@ -14,10 +14,10 @@
   <header>
     <h1>いまいる場所から さがす</h1>
     <p class="lead">
-      <b>ためしに作った機能です。</b>
-      これまでの時刻表は「地区の代表点」を出発点にしていたため、代表点から離れて住む人には
-      最寄りのバス停が出せませんでした。このページは<b>あなたのいる場所そのもの</b>を出発点にして、
-      端末の中で経路を計算します。
+      <b>あなたのいる場所そのもの</b>を出発点にして、いちばん近いバス停からの行き方を
+      その場で計算します(位置はこの端末の中だけで使い、送信しません)。
+      地区の時刻表は地区の まんなかあたりから調べたものなので、家や出先が地区の中心から
+      離れているときは、こちらのほうが近いバス停で調べられます。
       <a href="../index.html">玄関にもどる</a> /
       <a href="../kantan/">かんたんモード</a> /
       <a href="../shikkari/">しっかりモード</a>
@@ -71,6 +71,6 @@
 
 <script src="../engine/raptor.js?v=20261021a"></script>
 <script src="../engine/network.js?v=20261021a"></script>
-<script src="app.js?v=20261016a"></script>
+<script src="app.js?v=20261203a"></script>
 </body>
 </html>

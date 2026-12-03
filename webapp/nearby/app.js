@@ -20,7 +20,10 @@
 // 地図ボタンがのりばでなく停の真ん中を指した)
 const DATA_FETCH = { cache: "no-cache" };
 
-const state = { origin: null, net: null, dayType: null, meta: null, dests: [], cat: "hospital" };
+// net: きょうのダイヤのネットワーク。restricted: 行き先専用のネットワーク(済生病院のシャトル入り等)の
+// 一覧 [{file, facilities}] と、読み込んだものの置き場 rnets(初めて使うときに読む)
+const state = { origin: null, net: null, restricted: [], rnets: {}, dayType: null, meta: null, dests: [],
+                cat: "hospital" };
 
 // 測位の誤差の合格ライン(かんたん・しっかりと同じ考え方)。
 // パソコンはIPアドレスから推定した位置を返すことがあり、数km〜数十kmずれる
@@ -76,11 +79,11 @@ function headsignLabel(hs) {
 // ---------------- 出発地のまわりのバス停 ----------------
 // 徒歩圏(config.max_walk_to_stop_m)にある停を全部拾い、「そこに立てる時刻」を作る。
 // これが代表点方式との決定的な違い: 出発点が利用者の実際の位置になる
-function nearbyStops(lat, lon, departMin) {
-  const c = state.net.config;
+function nearbyStops(net, lat, lon, departMin) {
+  const c = net.config;
   const init = new Map();
   const walks = new Map();
-  const stops = state.net.stops;
+  const stops = net.stops;
   for (const key of Object.keys(stops)) {
     const s = stops[key];
     const d = distM(lat, lon, s.lat, s.lon);
@@ -94,10 +97,10 @@ function nearbyStops(lat, lon, departMin) {
 }
 
 // 行き先(施設)の徒歩圏にある停と、そこから施設までの徒歩分
-function destinationStops(dest) {
-  const c = state.net.config;
+function destinationStops(net, dest) {
+  const c = net.config;
   const out = new Map();
-  const stops = state.net.stops;
+  const stops = net.stops;
   for (const key of Object.keys(stops)) {
     const s = stops[key];
     const d = distM(dest.lat, dest.lon, s.lat, s.lon);
@@ -107,9 +110,9 @@ function destinationStops(dest) {
 }
 
 // 出発時刻を少しずつ遅らせて、続けて乗れる便を何本か出す
-function findTrips(lat, lon, dest, startMin, maxTrips = 4) {
-  const destStops = destinationStops(dest);
-  if (destStops.size === 0) return { trips: [], reason: "行き先の近くにバス停がありません" };
+function findTrips(net, lat, lon, dest, startMin, maxTrips = 4) {
+  const destStops = destinationStops(net, dest);
+  if (destStops.size === 0) return { net, trips: [], reason: "行き先の近くにバス停がありません" };
 
   // 同じバスを何度も出さないよう、便の並び(trip_idの組)をキーにしてまとめる。
   // 出発時刻を1分ずつ遅らせて探すと、同じバスでも「家を出る時刻」が少しずつ遅くなる
@@ -118,12 +121,12 @@ function findTrips(lat, lon, dest, startMin, maxTrips = 4) {
   const byTrip = new Map();
   let depart = startMin;
   for (let n = 0; n < 60 && byTrip.size <= maxTrips; n++) {
-    const { init, walks } = nearbyStops(lat, lon, depart);
+    const { init, walks } = nearbyStops(net, lat, lon, depart);
     if (init.size === 0) {
-      return { trips: [], reason: "いまいる場所の徒歩圏にバス停がありません" };
+      return { net, trips: [], reason: "いまいる場所の徒歩圏にバス停がありません" };
     }
 
-    const res = raptorSearch(state.net, init, 1, state.net.config.min_transfer_min);
+    const res = raptorSearch(net, init, 1, net.config.min_transfer_min);
 
     // 施設に「いちばん早く着く」停を選ぶ(バス到着+施設までの徒歩)
     let best = null;
@@ -153,7 +156,7 @@ function findTrips(lat, lon, dest, startMin, maxTrips = 4) {
   const all = [...byTrip.values()];
   const trips = (all.length > maxTrips ? all.slice(0, maxTrips) : all)
     .sort((a, b) => a.homeDepart - b.homeDepart);
-  return { trips, reason: trips.length ? null : "この時間からは行けませんでした" };
+  return { net, trips, reason: trips.length ? null : "この時間からは行けませんでした" };
 }
 
 // ---------------- 表示 ----------------
@@ -169,6 +172,7 @@ function stopMapLink(stop) {
 }
 
 function renderTrips(dest, result) {
+  const net = result.net;
   const panel = $("result-panel");
   const box = $("results");
   panel.hidden = false;
@@ -184,26 +188,26 @@ function renderTrips(dest, result) {
   for (const t of result.trips) {
     const total = t.best.total - t.homeDepart;
     const steps = [];
-    const boardStop = state.net.stops[t.rides[0].from_stop];
+    const boardStop = net.stops[t.rides[0].from_stop];
     steps.push(`<li>いまいる場所から「${esc(boardStop.name)}」まで` +
                ` あるいて約${t.boardWalk}分（${timeWord(t.rides[0].depart)}発）${stopMapLink(boardStop)}</li>`);
     t.rides.forEach((r, i) => {
-      const info = state.net.tripInfo[r.trip_id] || {};
-      const op = Number.isInteger(info.op) ? (state.net.operators[info.op] || {}).name : null;
+      const info = net.tripInfo[r.trip_id] || {};
+      const op = Number.isInteger(info.op) ? (net.operators[info.op] || {}).name : null;
       steps.push(
         `<li>正面に <span class="headsign">${esc(headsignLabel(info.headsign))}</span> と出ているバスに のる` +
         `<span class="small">（${esc(nfkc(r.route_name || ""))}${op ? " / " + esc(op) : ""}）</span><br>` +
-        `「${esc(state.net.stops[r.to_stop].name)}」で おりる（${timeWord(r.arrive)}着）` +
-        `${stopMapLink(state.net.stops[r.to_stop])}</li>`);
+        `「${esc(net.stops[r.to_stop].name)}」で おりる（${timeWord(r.arrive)}着）` +
+        `${stopMapLink(net.stops[r.to_stop])}</li>`);
       if (i < t.rides.length - 1) {
         // 乗り換えで別ののりばへ歩くときは、乗るのりばの地図も出す(2026-10-08)
         const next = t.rides[i + 1].from_stop;
         // まち = 降りてから乗るまで − 歩く分(かんたんモードと同じ決まり。2026-10-12 計画A)
-        const fp = next !== r.to_stop ? (state.net.footpaths[r.to_stop] || []).find(([o]) => o === next) : null;
+        const fp = next !== r.to_stop ? (net.footpaths[r.to_stop] || []).find(([o]) => o === next) : null;
         const walkMin = fp ? Math.round(fp[1]) : 0;
         const wait = t.rides[i + 1].depart - r.arrive - walkMin;
         const walkTo = next !== r.to_stop
-          ? `「${esc(state.net.stops[next].name)}」まで あるいて ${stopMapLink(state.net.stops[next])}` : "";
+          ? `「${esc(net.stops[next].name)}」まで あるいて ${stopMapLink(net.stops[next])}` : "";
         steps.push(`<li>のりかえ（${walkMin >= 1 ? `あるいて約${walkMin}分・` : ""}${wait}分まち）${walkTo}</li>`);
       }
     });
@@ -313,6 +317,21 @@ function todayKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// 行き先に使うネットワーク。済生病院のように専用のバス(無料シャトル)がある行き先では、
+// 「通常の路線+専用のバス」のネットワーク(network/{ダイヤ}_r0.json)で探す。
+// 専用のバスは途中下車できないので、ほかの行き先には使わない(かんたんの わが家から と同じ考え方。
+// webapp/engine/home_calc.js・工場の RESTRICTED_FEEDS)。初めて使うときに1回だけ読む
+async function networkFor(dest) {
+  const r = state.restricted.find((x) => (x.facilities || []).includes(dest.id));
+  if (!r) return state.net;
+  if (!state.rnets[r.file]) {
+    const res = await fetch(`../data/network/${r.file}`, DATA_FETCH);
+    if (!res.ok) return state.net;   // 読めなければ通常の路線だけで探す(シャトルが出ないだけ)
+    state.rnets[r.file] = inflateNetwork(await res.json());
+  }
+  return state.rnets[r.file];
+}
+
 async function init() {
   const [meta, dests] = await Promise.all([
     fetch("../data/meta.json", DATA_FETCH).then((r) => r.json()),
@@ -333,6 +352,7 @@ async function init() {
     return r.json();
   });
   state.net = inflateNetwork(netJson);
+  state.restricted = netJson.restricted || [];
 
   $("time-input").value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   renderDestOptions();
@@ -346,10 +366,11 @@ async function init() {
   setupGeo();
   setupAddress();
 
-  $("search-btn").addEventListener("click", () => {
+  $("search-btn").addEventListener("click", async () => {
     const dest = state.dests.find((d) => d.id === $("dest-select").value);
     const [h, m] = $("time-input").value.split(":").map(Number);
-    const result = findTrips(state.origin.lat, state.origin.lon, dest, h * 60 + m);
+    const net = await networkFor(dest);
+    const result = findTrips(net, state.origin.lat, state.origin.lon, dest, h * 60 + m);
     renderTrips(dest, result);
   });
 

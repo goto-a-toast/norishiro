@@ -70,6 +70,7 @@ header .place { font-size: 15px; color: var(--color-sub); margin: 6px 0 0; }
 .card .body { flex: 1; }
 .card .title { display: block; font-size: 22px; font-weight: bold; }
 .card .desc { display: block; font-size: 15px; color: var(--color-sub); margin-top: 2px; }
+.card .nowrap { white-space: nowrap; }
 .card .go { font-size: 26px; color: var(--color-sub); flex: 0 0 auto; }
 .card.kantan { border-left-color: var(--blue); }
 .card.kantan .title { color: var(--blue); }
@@ -79,9 +80,21 @@ header .place { font-size: 15px; color: var(--color-sub); margin: 6px 0 0; }
 .card.map .title { color: var(--orange); }
 .card.karte { border-left-color: var(--purple); }
 .card.karte .title { color: var(--purple); }
-/* 案D(ブラウザで計算する方式)の実験ページ。試作であることが分かるよう控えめな色に */
-.card.nearby { border-left-color: #555555; }
-.card.nearby .title { color: #333333; }
+
+/* 案D(ブラウザで計算する方式)のページ。2026-12-03 開発者判断で玄関に残し、試作の扱いをやめた(10/12 の決定 E-1 を変更) */
+.card.nearby { border-left-color: #1f6f78; }
+.card.nearby .title { color: #1f6f78; }
+
+/* ---- データの出典とお問い合わせ(応募条件: ライセンスの順守・問い合わせ先の明記) ---- */
+.credits { margin: 30px 0 0; font-size: 13.5px; color: var(--color-sub); }
+.credits h2 {
+  font-size: 16px; color: var(--color-text); margin: 0 0 8px; padding-left: 10px;
+  border-left: 6px solid var(--border);
+}
+.credits ul { margin: 0 0 10px; padding-left: 1.3em; }
+.credits li { margin: 0 0 4px; overflow-wrap: anywhere; }
+.credits p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.credits a { color: var(--blue); }
 
 /* ---- 作品概要 ---- */
 .about { margin: 30px 0 0; }
@@ -161,15 +174,15 @@ footer a { color: var(--blue); }
       <span class="emoji" aria-hidden="true">📝</span>
       <span class="body">
         <span class="title">モビリティ・カルテ</span>
-        <span class="desc">じゅうしょを入れると、あなたの家の<br>移動のようすが分かります</span>
+        <span class="desc">じゅうしょを入れると、あなたの家の移動のようすが分かります</span>
       </span>
       <span class="go" aria-hidden="true">›</span>
     </a>
     <a class="card nearby" href="nearby/">
       <span class="emoji" aria-hidden="true">🧭</span>
       <span class="body">
-        <span class="title">いまいる場所から さがす</span>
-        <span class="desc">ためしに作った機能。あなたのいる場所を<br>出発点にして、端末の中で経路を計算します</span>
+        <span class="title">いまいる場所から <span class="nowrap">さがす</span></span>
+        <span class="desc">いちばん近いバス停からの行き方を、その場で計算します</span>
       </span>
       <span class="go" aria-hidden="true">›</span>
     </a>
@@ -202,6 +215,31 @@ footer a { color: var(--blue); }
     <div class="stat"><b>11,455人</b><span>近所の内科医院まで含めても、バスで通院できない人(2市人口の4.1%)</span></div>
     <div class="stat"><b>45.5%</b><span>空白地帯の高齢化率(2市平均30.3%・+15.2pt)</span></div>
     <div class="stat"><b>314人</b><span>時刻表上は行けても通院が成立しない「隠れ空白」</span></div>
+  </section>
+
+  <!-- データの出典とお問い合わせ -->
+  <section class="credits" aria-labelledby="credits-h">
+    <h2 id="credits-h">データの出典とお問い合わせ</h2>
+    <ul>
+      <li>バスの時刻表: 山交バス・山形市・上山市・天童市・山辺町・中山町・東根市・南陽市・寒河江市の
+        GTFSデータ(<a href="https://gtfs-data.jp/">GTFSデータリポジトリ</a>・CC BY 4.0)を加工して作成</li>
+      <li>山形済生病院の無料シャトルバス: 病院が公開している時刻表(令和8年10月から)をもとに作成
+        (オープンデータではありません。最新の情報は病院でご確認ください)</li>
+      <li>「国土数値情報(行政区域データ・医療機関データ・小学校区データ・学校データ)」(国土交通省)を加工して作成</li>
+      <li>人口: 総務省統計局「令和2年国勢調査 地域メッシュ統計(500mメッシュ)」(政府統計の総合窓口 e-Stat)を加工して作成</li>
+      <li>スーパー・地図: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</li>
+      <li>住所検索(モビリティ・カルテ): 国土地理院 住所検索API</li>
+      <li>書体: BIZ UDPゴシック(SIL Open Font License)</li>
+    </ul>
+    <p>
+      時刻表は、公開されているデータから事前に計算したものです。運休・遅れ・ダイヤの変更は反映されないことがあるため、
+      実際の運行は各バス会社の案内でご確認ください。
+    </p>
+    <p>
+      <b>この作品(サイト)についてのお問い合わせ</b>は、バス会社・市役所・データの提供元ではなく、
+      作者へ <a href="https://github.com/goto-a-toast/norishiro/issues">GitHub の Issues</a> からお寄せください。
+      本作品は個人の応募作品であり、各バス会社・自治体・公共交通オープンデータセンターの公式サービスではありません。
+    </p>
   </section>
 
   <footer>
