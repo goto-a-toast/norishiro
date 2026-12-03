@@ -61,7 +61,7 @@ body {
 .legend summary { cursor: pointer; color: var(--blue); font-size: 14px; }
 
 /* 地図(iframe)。残り全部の高さ */
-.map-area { flex: 1 1 auto; position: relative; min-height: 240px; }
+.map-area { flex: 1 1 auto; position: relative; min-height: 240px; overflow: hidden; }
 .map-area iframe { width: 100%; height: 100%; border: 0; display: block; }
 /* 地図が未配置のときのプレースホルダ(iframeの背後に見える) */
 .map-fallback {
@@ -106,10 +106,10 @@ body {
 <div class="map-area">
   <!-- 凍結済みの空白マップ本体。分析環境で output/gap_map.html を
        webapp/gap_map.html にコピーすると、ここに地図が表示される -->
+  <!-- 利用者に見える文なので開発者向けの手順は書かない(手順は上のコメントと docs/handover.md) -->
   <p class="map-fallback">
-    地図(gap_map.html)を読み込んでいます。<br>
-    表示されない場合は、分析環境で <code>output/gap_map.html</code> を
-    <code>webapp/gap_map.html</code> にコピーして配置してください。
+    地図を読み込んでいます。<br>
+    しばらくたっても表示されないときは、ページを読み込みなおしてください。
   </p>
   <iframe src="gap_map.html" title="交通空白マップ" loading="lazy"></iframe>
 </div>
